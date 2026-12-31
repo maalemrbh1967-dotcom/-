@@ -28,7 +28,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # ---- خطوة آمنة لاستخراج ZIP (تتجاهل إن لم يوجد) ----
       - name: Extract ZIP files if any
         shell: bash
         run: |
