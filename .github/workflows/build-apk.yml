@@ -50,7 +50,14 @@ jobs:
           unzip -q android-ndk-r25b-linux.zip -d $HOME
           echo "ANDROID_NDK_HOME=$HOME/android-ndk-r25b" >> $GITHUB_ENV
           echo "ANDROID_NDK_ROOT=$HOME/android-ndk-r25b" >> $GITHUB_ENV
-          echo "ANDROIDSDK=$HOME/.buildozer/android/platform/android-sdk" >> $GITHUB_ENV
+
+      - name: Preinstall stable build-tools
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK"
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "build-tools;37.0.0" || true
+          echo "--- build-tools المثبتة ---"
+          ls -la "$SDK/build-tools/" 2>/dev/null || echo "لم يتم العثور على build-tools"
 
       - name: Cache buildozer
         uses: actions/cache@v4
