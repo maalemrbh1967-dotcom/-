@@ -3,8 +3,8 @@ name: Build Desktop Apps
 on:
   push:
     tags:
-      - 'v*'          # يُشغّل عند دفع وسم مثل v1.0.0
-  workflow_dispatch:   # أو يدوياً من تبويب Actions
+      - 'v*'
+  workflow_dispatch:
 
 jobs:
   build:
@@ -27,6 +27,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # ---- خطوة آمنة لاستخراج ZIP (تتجاهل إن لم يوجد) ----
+      - name: Extract ZIP files if any
+        shell: bash
+        run: |
+          shopt -s nullglob
+          zips=( *.zip )
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No ZIP files found, skipping extraction."
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            echo "Extracting $z ..."
+            unzip -o "$z"
+          done
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -54,18 +69,18 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install ffmpeg -y
 
-      - name: Build with PyInstaller (Windows / Linux)
-        if: runner.os != 'macOS'
+      - name: Build with PyInstaller (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed `
             --name TikTokDownloader `
             --collect-all yt_dlp `
             --hidden-import PyQt6.sip `
             main.py
-        shell: pwsh
 
-      - name: Build with PyInstaller (macOS)
-        if: runner.os == 'macOS'
+      - name: Build with PyInstaller (macOS / Linux)
+        if: runner.os != 'Windows'
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed \
             --name TikTokDownloader \
@@ -73,17 +88,11 @@ jobs:
             --hidden-import PyQt6.sip \
             main.py
 
-      - name: Rename artifact (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          move dist\TikTokDownloader.exe dist\TikTokDownloader.exe
-        shell: pwsh
-
       - name: Zip (Windows)
         if: runner.os == 'Windows'
+        shell: pwsh
         run: |
           Compress-Archive -Path dist\TikTokDownloader.exe -DestinationPath ${{ matrix.artifact_name }}.zip
-        shell: pwsh
 
       - name: Zip (macOS / Linux)
         if: runner.os != 'Windows'
